@@ -1,0 +1,35 @@
+# 敏感配置
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 运行时产物
+output/
+sessions/
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# 私有参考资料（含个人配置 / 第三方预设；不应公开到仓库）
+参考预设.json
+*.参考预设.json
+preset_*.json

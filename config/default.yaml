@@ -1,0 +1,87 @@
+# ============================================================
+# 小说翻译智能体 - 默认配置
+# ============================================================
+# 默认面向 DeepSeek V4 Pro（上下文 1M / 单次输出最大 384K）调优。
+# 若回退到 deepseek-chat（128K 窗 / 8K 输出），把下面带 "V4PRO" 标记的
+# 几个旋钮一起调小即可，无需改代码。
+
+# ---------- LLM 接口 ----------
+llm:
+  # model / base_url / api_key 也可由 .env 的环境变量覆盖
+  model: deepseek-v4-pro
+  base_url: https://api.deepseek.com/v1
+  api_key: null
+
+  temperature: 0.6
+  top_p: 0.95
+
+  # [V4PRO] 单次请求最大输出 token。
+  # JP→CN 输出/源 token 比 ≈ 1.0-1.3，一个 20K 源 token 的块通常输出 ~25K。
+  # 这里给到 64K 留 2.5x 余量；如果你打算把 chunk 调到 40K 源以上、
+  # 或开了"扩译/双语并出"等模式，可拉到 96K-128K（最高 384K）。
+  max_output_tokens: 64000
+
+  # [V4PRO] 上下文总窗口（提示 + 输出）。
+  max_context_tokens: 1000000
+
+  # 长块响应耗时显著上升（V4 Pro 一个 20-30K 源块经常要 1-3 分钟），
+  # 超时给宽一点。
+  request_timeout_s: 1800
+
+  retry_attempts: 5
+  retry_initial_wait_s: 2
+
+  # 流式：长块尤其推荐开，避免长时间静默
+  stream: true
+
+# ---------- 翻译策略 ----------
+translation:
+  source_language: 日文
+  target_language: 简体中文
+
+  # 可选：default / literary / light_novel / web_novel / cinematic / classical
+  style_card: default
+
+  # [V4PRO] 单个分块的"源文本"目标 token 数。
+  # 经验值：
+  #   - 8K-12K   : 稳健，几乎不会触发输出截断，请求快。
+  #   - 16K-24K  : ★推荐区间★ 一次基本能吃下 1-2 章日文，叙事最连贯。
+  #   - 32K+     : 章节超长或想一次译几章；翻译质量略降、单请求耗时显著上升。
+  # 这里取 20000 作为平衡点。
+  chunk_target_tokens: 20000
+
+  # [V4PRO] 单个分块的硬上限。超过就强制切。
+  # 留 ~50% 余量给目标值，避免某一章特别长导致一块塞 50K+。
+  chunk_max_tokens: 30000
+
+  # 尾巴块若不足该值且上一块同属一个章节，则合并到前一块。
+  # 调大可减少"短尾巴"独立成块的情况。
+  chunk_min_tail_tokens: 2000
+
+  # 翻译时随分块一起注入的"最近原文/译文窗口"对数。
+  # 在 1M 窗口下，2 对（≈ 80-120K）轻松无压力；
+  # 想要更强的风格延续可以拉到 3。
+  recent_window_pairs: 2
+
+  # 触发上下文压缩的阈值。
+  # 1M 窗口很奢侈，所以阈值放宽到 0.7，让"近文窗口 + 术语 + 当前块"在 700K
+  # 内自由活动，超过才把老历史折叠成摘要。
+  compression_threshold: 0.7
+
+  # 是否每翻完一块就抽取新术语
+  extract_glossary: true
+
+  # 每 N 块强制刷一次摘要（即使没触发阈值）。
+  # 大块模式下整书的总块数减少，这个值同步调小，确保即使长篇也能定期"复盘"。
+  refresh_summary_every_n_chunks: 6
+
+# ---------- 输出 ----------
+output:
+  base_dir: output
+  save_bilingual: true
+  save_jsonl_trace: true
+
+# ---------- 会话/断点续译 ----------
+session:
+  base_dir: sessions
+  save_every_chunk: true
